@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>19周年纪念 - 给最爱的人</title>
+    <meta property="og:title" content="19周年纪念 - 给最爱的人">
+    <meta property="og:description" content="十九载风雨同舟，愿余生岁岁年年。">
+    <meta property="og:type" content="website">
+    <!-- 微信分享缩略图 (这里可以放一个 base64 或者外部链接，目前暂留空或使用emoji) -->
+    <style>
+        /* 样式完全本地化，不依赖外部 CDN */
+        :root {
+            --primary-red: #ff4d4d;
+            --deep-red: #8b0000;
+            --text-color: #ffebeb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body,
+        html {
+            width: 100%;
+            height: 100%;
+            background-color: #050000;
+            overflow: hidden;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans CN", serif;
+        }
+
+        /* 微信浏览器适配：确保居中且不被遮挡 */
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 启动遮罩层 */
+        #overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1.5s ease;
+        }
+
+        .start-btn {
+            background: none;
+            border: 2px solid var(--primary-red);
+            color: var(--primary-red);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 77, 77, 0.3);
+            transition: all 0.3s;
+            letter-spacing: 2px;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 77, 77, 0.1);
+        }
+
+        /* 文案样式 */
+        .content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s ease 1s;
+        }
+
+        .names {
+            font-size: 2.5rem;
+            color: var(--text-color);
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(255, 77, 77, 0.8);
+            letter-spacing: 4px;
+        }
+
+        .anniversary {
+            font-size: 1rem;
+            color: rgba(255, 235, 235, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 30px;
+        }
+
+        .footer-quote {
+            position: absolute;
+            bottom: 10%;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 77, 77, 0.4);
+            font-style: italic;
+            font-size: 0.9rem;
+            padding: 0 20px;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 3s ease 2s;
+        }
+
+        .visible {
+            opacity: 1 !important;
+        }
+
+        /* Fix for mobile address bar */
+        .container {
+            height: 100dvh;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="overlay">
+        <button class="start-btn" id="startBtn">开启惊喜</button>
+        <p style="color: #444; margin-top: 20px; font-size: 0.8rem;">建议开启声音以获得最佳体验</p>
+    </div>
+
+    <div class="container">
+        <canvas id="heartCanvas"></canvas>
+
+        <div class="content" id="mainContent">
+            <h1 class="names">沈浩杰 <span style="color: #ff4d4d">❤</span> 唐海波</h1>
+            <div
+                style="height: 1px; width: 100px; background: linear-gradient(to right, transparent, #ff4d4d, transparent); margin: 15px auto;">
+            </div>
+            <p class="anniversary">Since 2006 · 19th Anniversary</p>
+        </div>
+
+        <div class="footer-quote" id="footerQuote">
+            “十九载风雨同舟，愿余生岁岁年年。”
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const overlay = document.getElementById('overlay');
+        const mainContent = document.getElementById('mainContent');
+        const footerQuote = document.getElementById('footerQuote');
+
+        let animationStarted = false;
+        let time = 0;
+        let particles = [];
+        const particleCount = 1500;
+
+        // 核心心形参数方程
+        function heartPoint(t) {
+            return {
+                x: 16 * Math.pow(Math.sin(t), 3),
+                y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+            };
+        }
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                const t = Math.random() * Math.PI * 2;
+                const pos = heartPoint(t);
+                particles.push({
+                    t: t,
+                    baseX: pos.x,
+                    baseY: pos.y,
+                    size: Math.random() * 1.5 + 0.5,
+                    speed: Math.random() * 0.02 + 0.01,
+                    distance: Math.random() * 0.6 + 0.4,
+                    color: `hsl(${350 + Math.random() * 20}, 80%, ${50 + Math.random() * 30}%)`
+                });
+            }
+        }
+
+        // Web Audio API 合成模拟心跳声
+        function playHeartbeatSound(audioCtx) {
+            const playPulse = (time, freq, dur, vol) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, time);
+                osc.frequency.exponentialRampToValueAtTime(0.01, time + dur);
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.01, time + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(time);
+                osc.stop(time + dur);
+            };
+
+            const now = audioCtx.currentTime;
+            // Lub-dub 双跳
+            playPulse(now, 60, 0.15, 0.4);
+            playPulse(now + 0.25, 50, 0.2, 0.3);
+        }
+
+        function draw() {
+            if (!animationStarted) return;
+
+            ctx.fillStyle = 'rgba(5, 0, 0, 0.15)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const baseScale = Math.min(canvas.width, canvas.height) / 50;
+
+            // 心跳节奏计算 (1.6秒为一个周期)
+            const beatCycle = time % 1.6;
+            let scalePulse = 1;
+
+            if (beatCycle < 0.2) {
+                scalePulse = 1 + 0.15 * Math.sin((beatCycle / 0.2) * Math.PI);
+            } else if (beatCycle >= 0.25 && beatCycle < 0.45) {
+                scalePulse = 1 + 0.08 * Math.sin(((beatCycle - 0.25) / 0.2) * Math.PI);
+            }
+
+            const finalScale = baseScale * scalePulse;
+
+            particles.forEach(p => {
+                const x = centerX + p.baseX * finalScale * p.distance;
+                const y = centerY + p.baseY * finalScale * p.distance;
+
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(x, y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            time += 0.016;
+            requestAnimationFrame(draw);
+        }
+
+        // 交互触发
+        startBtn.addEventListener('click', () => {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            animationStarted = true;
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                mainContent.classList.add('visible');
+                footerQuote.classList.add('visible');
+            }, 1500);
+
+            // 每 1.6 秒循环心跳声
+            setInterval(() => playHeartbeatSound(audioCtx), 1600);
+            playHeartbeatSound(audioCtx);
+            draw();
+        });
+
+        window.addEventListener('resize', init);
+        init();
+
+    </script>
+
+</body>
+
+</html>
